@@ -1,0 +1,484 @@
+/* Les échecs de Gatien — habillage. */
+
+@font-face {
+  font-family: "Fredoka";
+  src: url("fonts/fredoka-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Playpen Sans";
+  src: url("fonts/playpen-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800; font-style: normal; font-display: swap;
+}
+
+:root {
+  /* Le coffre à jouets : aplats francs, contours à l'encre, ombres dures, comme des pièces en bois peint.
+     Le plateau est le héros ; chaque monde a sa couleur de tapis. Un seul thème, voulu : c'est un jouet. */
+  --encre: #241B4B;        /* contours, texte */
+  --ivoire: #FFFBEF;       /* pièces blanches, bulles, boutons */
+  --noir: #46348F;         /* pièces noires : un violet de nuit, pour garder leur visage lisible */
+  --nuit: #5A43C6;         /* fond de l'accueil */
+  --claire: #FFF2CC;       /* cases claires */
+  --foncee: #86CFAE;       /* cases foncées */
+  --or: #FFC93C;           /* étoiles */
+  --corail: #FF6B57;       /* là où l'on peut jouer, l'indice */
+  --pions: #A5E38F;
+  --tour-fou: #92CDFA;
+  --cavalier: #FFBE7A;
+  --dame-roi: #F7AFD4;
+  --parties: #FFD966;
+  --jouet: "Fredoka", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --voix: "Playpen Sans", "Chalkboard SE", "Comic Sans MS", "Segoe Print", cursive;
+  --haut: max(12px, env(safe-area-inset-top, 0px));
+  --bas: max(14px, env(safe-area-inset-bottom, 0px));
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  --fond: var(--nuit);
+  background: var(--fond); color: var(--encre);
+  font-family: var(--jouet); font-weight: 500; font-size: 18px; line-height: 1.25;
+  overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .35s ease;
+}
+body.monde-pions { --fond: var(--pions); }
+body.monde-tour-fou { --fond: var(--tour-fou); }
+body.monde-cavalier { --fond: var(--cavalier); }
+body.monde-dame-roi { --fond: var(--dame-roi); }
+body.monde-parties { --fond: var(--parties); }
+
+#scene { height: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 4px solid var(--corail); outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+
+.page {
+  height: 100%; max-width: 540px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: var(--haut) max(16px, env(safe-area-inset-right, 0px)) var(--bas) max(16px, env(safe-area-inset-left, 0px));
+}
+
+/* ---------- Barre du haut et boutons ---------- */
+
+.barre { display: flex; align-items: center; gap: 12px; flex: none; }
+.barre__milieu { flex: 1; }
+.barre__titre { flex: 1; min-width: 0; font-size: 22px; font-weight: 600; text-align: center; text-wrap: balance; line-height: 1.1; }
+
+.rond {
+  flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--ivoire); color: var(--encre); border: 3px solid var(--encre); box-shadow: 0 4px 0 var(--encre);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.rond:active, .outil:active, .gros:active, .monde-carte:active, .defi-tuile:active { transform: translateY(4px); box-shadow: 0 0 0 var(--encre); }
+.rond--petit { width: 44px; height: 44px; }
+.bouton__dessin { display: grid; place-items: center; }
+.picto { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.picto .plein { fill: currentColor; }
+
+/* L'espace parent : un petit bouton discret, à tenir appuyé. */
+.parent-bouton {
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; background: transparent;
+  color: var(--ivoire); opacity: .5; display: grid; place-items: center; position: relative;
+}
+.parent-bouton .picto { width: 24px; height: 24px; }
+.parent-bouton::after {
+  content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 3px solid var(--ivoire);
+  clip-path: inset(0 100% 0 0); opacity: 0;
+}
+.parent-bouton.tenu { opacity: 1; }
+.parent-bouton.tenu::after { opacity: 1; clip-path: inset(0 0 0 0); transition: clip-path 1.2s linear; }
+
+/* ---------- Dessins ---------- */
+
+.pc, .rocher, .etoile-svg, .robot, .note { display: block; width: 100%; height: 100%; overflow: visible; }
+.pc__corps { fill: var(--ivoire); stroke: var(--encre); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.pc--n .pc__corps { fill: var(--noir); }
+.pc__yeux { fill: var(--encre); }
+.pc--n .pc__yeux { fill: var(--ivoire); }
+.pc__sourire, .pc .trait { fill: none; stroke: var(--encre); stroke-width: 3; stroke-linecap: round; }
+.pc--n .pc__sourire, .pc--n .trait { stroke: var(--ivoire); }
+.rocher__corps { fill: #A9A4C4; stroke: var(--encre); stroke-width: 5; stroke-linejoin: round; }
+.rocher__eclat { fill: none; stroke: var(--encre); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+.etoile-svg path { fill: var(--or); stroke: var(--encre); stroke-width: 6; stroke-linejoin: round; }
+.note path { fill: rgba(36, 27, 75, .13); stroke: var(--encre); stroke-width: 7; stroke-linejoin: round; }
+.note--pleine path { fill: var(--or); }
+.robot__tete { fill: var(--ivoire); stroke: var(--encre); stroke-width: 5; }
+.robot__oeil { fill: var(--encre); }
+.robot__lampe { fill: var(--corail); stroke: var(--encre); stroke-width: 4; }
+.robot__trait { fill: none; stroke: var(--encre); stroke-width: 5; stroke-linecap: round; }
+
+.notes { display: inline-flex; gap: 3px; }
+.notes__une { width: 22px; height: 22px; }
+
+/* ---------- L'histoire de Galop ---------- */
+
+.page--conte { color: var(--ivoire); align-items: center; }
+.page--conte .barre { align-self: stretch; }
+.conte__plateau {
+  position: relative; flex: none; width: min(100%, 46vh); aspect-ratio: 1; margin-top: 4px;
+  border: 4px solid var(--encre); border-radius: 18px; box-shadow: 0 8px 0 var(--encre); background: var(--encre); overflow: hidden;
+}
+.conte__cases { position: absolute; inset: 0; display: grid; }
+/* Les cases poussent une à une ; sans animation (réglage du téléphone), elles sont simplement là. */
+.conte__plateau--nait .case { animation: pousse .4s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.conte__pieces, .conte__marques { position: absolute; inset: 0; }
+.conte__marque { position: absolute; display: grid; place-items: center; animation: apparait .3s ease; }
+.conte__marque > span { width: 38%; height: 38%; border-radius: 50%; background: var(--or); border: 3px solid var(--encre); animation: bat .9s ease-in-out infinite; }
+.conte__marque--danger { background: rgba(255, 107, 87, .55); box-shadow: inset 0 0 0 4px var(--corail); }
+.conte__marque--danger > span { display: none; }
+.conte__piece {
+  position: absolute; width: 20%; height: 20%; pointer-events: none;
+  transition: left .9s cubic-bezier(.4, 0, .2, 1), top .9s cubic-bezier(.4, 0, .2, 1), opacity .4s ease;
+}
+.conte__piece > svg { display: block; width: 92%; height: 92%; margin: 4%; }
+.conte__piece.arrive > svg { animation: etoile-gagnee .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+.conte__piece.grand { z-index: 2; }
+.conte__piece.grand > svg { width: 150%; height: 150%; margin: -25%; animation: etoile-gagnee .5s cubic-bezier(.3, 1.5, .5, 1) both, saute 1s ease-in-out .6s infinite; }
+.conte__piece.danse > svg { animation: saute .6s ease-in-out 3; }
+.conte__piece.bondit { z-index: 2; }
+.conte__piece.bondit > svg { animation: bond .9s ease-in-out; }
+.conte__piece.devant { z-index: 2; }
+.conte__piece.bloque > svg { animation: secoue .45s ease 2; }
+.conte__piece.vise { z-index: 2; border-radius: 50%; box-shadow: 0 0 0 5px var(--or), 0 0 0 9px var(--encre); animation: bat .7s ease-in-out infinite; }
+.conte__piece.part { opacity: 0; }
+.conte__texte {
+  flex: 1; min-height: 0; display: grid; place-items: center; margin: 0; padding: 0 6px; text-align: center; text-wrap: balance;
+  font-family: var(--voix); font-size: 21px; font-weight: 600; line-height: 1.3;
+}
+.conte__texte--neuf { animation: apparait .4s ease; }
+.conte__points { flex: none; display: flex; gap: 8px; }
+.conte__points span { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--ivoire); opacity: .55; transition: transform .2s ease; }
+.conte__points span.vu { background: var(--ivoire); opacity: .8; }
+.conte__points span.ici { background: var(--or); opacity: 1; transform: scale(1.3); }
+.conte__bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 22px; min-height: 104px; color: var(--encre); animation: rebond .35s ease; }
+.conte__bas[hidden] { display: flex; visibility: hidden; }
+
+/* ---------- L'affiche d'une vidéo : un écran de cinéma, un gros bouton lecture ---------- */
+
+.affiche {
+  position: relative; flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 12px 14px 12px 12px; text-align: left;
+  background: var(--encre); color: var(--ivoire); border: 3px solid var(--encre); border-radius: 24px; box-shadow: 0 6px 0 rgba(0, 0, 0, .35);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.affiche:active { transform: translateY(4px); box-shadow: 0 0 0 rgba(0, 0, 0, .35); }
+.affiche::before, .affiche::after {            /* les petits trous de la pellicule */
+  content: ""; position: absolute; left: 22px; right: 22px; height: 5px; opacity: .45;
+  background: repeating-linear-gradient(90deg, var(--ivoire) 0 9px, transparent 9px 20px);
+}
+.affiche::before { top: 5px; }
+.affiche::after { bottom: 5px; }
+.affiche__ecran { flex: none; display: flex; justify-content: center; width: 78px; padding: 2px 0; border-radius: 12px; background: var(--foncee); border: 3px solid var(--ivoire); }
+.affiche__ecran .pc { width: 42px; height: 42px; margin: 0 -5px; }
+.affiche__mots { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.affiche__titre { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.affiche__petit { font-family: var(--voix); font-size: 15px; line-height: 1.15; opacity: .9; }
+.affiche__jouer {
+  flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: var(--encre);
+  background: #5FD08D; border: 3px solid var(--ivoire); animation: bat 1.2s ease-in-out infinite;
+}
+.affiche__jouer .picto { width: 30px; height: 30px; }
+.page--monde .affiche { box-shadow: 0 6px 0 var(--encre); }
+/* Une vidéo pas encore vue se remarque : bouton doré qui bat plus fort, liseré doré. */
+.affiche--neuve { border-color: var(--or); }
+.affiche--neuve .affiche__titre { font-size: 20px; white-space: nowrap; color: var(--or); }
+.affiche--neuve .affiche__jouer { background: var(--or); animation: bat .9s ease-in-out infinite; }
+.affiche__ecran .pc:nth-child(3) { display: none; }
+
+/* ---------- Le cinéma de Galop ---------- */
+
+.page--cinema { color: var(--ivoire); }
+.films { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; padding: 2px 2px 10px; }
+.film {
+  flex: 1 1 70px; min-height: 70px; max-height: 104px; display: flex; align-items: center; gap: 12px; width: 100%; padding: 4px 14px 4px 12px; text-align: left;
+  background: var(--ivoire); color: var(--encre); border: 3px solid var(--encre); border-radius: 24px; box-shadow: 0 6px 0 var(--encre);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.film:active { transform: translateY(4px); box-shadow: 0 0 0 var(--encre); }
+.film--vu { background: #D8F3E1; }
+.film__pieces { flex: none; display: flex; width: 96px; justify-content: center; }
+.film__pieces .pc { width: 54px; height: 54px; margin: 0 -5px; }
+.film__titre { flex: 1; min-width: 0; font-size: 21px; font-weight: 600; line-height: 1.1; }
+.film__jouer { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #5FD08D; border: 3px solid var(--encre); }
+.film__jouer .picto { width: 26px; height: 26px; }
+
+/* ---------- Accueil ---------- */
+
+.page--accueil { color: var(--ivoire); }
+.titre { flex: none; display: flex; align-items: center; gap: 12px; }
+.titre__mascotte { width: 84px; height: 84px; flex: none; animation: trotte 2.6s ease-in-out infinite; }
+.titre__mots { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 600; line-height: 1; }
+.titre__petit { font-size: 20px; font-weight: 500; opacity: .9; }
+.titre__grand { font-size: 46px; font-weight: 700; letter-spacing: .5px; overflow-wrap: anywhere; }
+.titre__total {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px 6px 8px;
+  background: var(--ivoire); color: var(--encre); border: 3px solid var(--encre); border-radius: 999px;
+  box-shadow: 0 4px 0 var(--encre); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.titre__etoile { width: 28px; height: 28px; }
+
+/* Galop, le coach : sa bulle part de la mascotte du titre et prend toute la largeur. */
+.coach { flex: none; display: flex; align-items: center; gap: 12px; }
+.coach__bulle {
+  position: relative; flex: 1; min-width: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; text-align: left;
+  background: var(--ivoire); color: var(--encre); border: 3px solid var(--encre); border-radius: 22px; box-shadow: 0 4px 0 var(--encre);
+}
+.coach__bulle::before {
+  content: ""; position: absolute; left: 30px; top: -13px; width: 20px; height: 20px; background: var(--ivoire);
+  border-left: 3px solid var(--encre); border-top: 3px solid var(--encre); transform: rotate(45deg);
+}
+.coach__texte { font-family: var(--voix); font-size: 14.5px; font-weight: 500; line-height: 1.3; }
+.coach__bas { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 14px; font-weight: 600; }
+.coach__points { display: inline-flex; gap: 5px; }
+.coach__point { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--encre); background: rgba(36, 27, 75, .1); }
+.coach__point.fait { background: #5FD08D; }
+.coach__serie { margin-left: auto; padding: 1px 10px; border-radius: 999px; background: var(--or); border: 2px solid var(--encre); font-size: 13px; }
+
+.mondes { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 2px 10px; }
+.monde-carte {
+  flex: 1 1 auto; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 0; padding: 3px 14px 3px 12px; text-align: left;
+  background: var(--teinte); color: var(--encre); border: 3px solid var(--encre); border-radius: 24px; box-shadow: 0 6px 0 var(--encre);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+/* Une ligne par monde : la carte, et par-dessus, à la place du dessin des pièces, l'écran de sa vidéo. */
+.monde-rang { position: relative; flex: 1 1 60px; min-height: 60px; max-height: 96px; display: flex; }
+.monde-video {
+  position: absolute; left: 53px; top: 50%; width: 92px; height: 50px; margin-top: -28px; padding: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--ivoire); border: 3px solid var(--encre); border-radius: 13px; box-shadow: 0 4px 0 var(--encre);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.monde-video:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--encre); }
+.monde-video__pieces { display: flex; justify-content: center; }
+.monde-video__pieces .pc { width: 42px; height: 42px; margin: 0 -5px; }
+.monde-video__jouer {
+  position: absolute; right: -9px; bottom: -9px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: #5FD08D; color: var(--encre); border: 3px solid var(--encre);
+}
+.monde-video__jouer .picto { width: 16px; height: 16px; }
+.monde-video--neuve .monde-video__jouer { background: var(--or); animation: bat 1s ease-in-out infinite; }
+.monde-carte--pions { --teinte: var(--pions); }
+.monde-carte--tour-fou { --teinte: var(--tour-fou); }
+.monde-carte--cavalier { --teinte: var(--cavalier); }
+.monde-carte--dame-roi { --teinte: var(--dame-roi); }
+.monde-carte--parties { --teinte: var(--parties); }
+.monde-carte__numero {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--encre); color: var(--ivoire); font-weight: 700; font-size: 20px;
+}
+.monde-carte__pieces { flex: none; display: flex; width: 94px; justify-content: center; }
+.monde-carte__pieces .pc { width: 54px; height: 54px; margin: 0 -5px; }
+.monde-carte__texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.monde-carte__nom { font-size: 19px; font-weight: 600; line-height: 1.05; }
+.monde-carte__score { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.monde-carte__etoile { width: 20px; height: 20px; }
+.monde-carte__cadenas .picto { width: 22px; height: 22px; }
+.monde-carte.ferme { --teinte: #CFCBE2; }
+.monde-carte.ferme .monde-carte__pieces { opacity: .45; }
+
+/* ---------- Un monde : ses défis ---------- */
+
+.monde-pieces { flex: none; display: flex; justify-content: center; height: 92px; }
+.monde-pieces .pc { width: 92px; height: 92px; margin: 0 -4px; animation: trotte 2.6s ease-in-out infinite; }
+.monde-pieces .pc:nth-child(2) { animation-delay: -1.3s; }
+.defis { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; padding: 2px 2px 10px; }
+.defi-tuile {
+  position: relative; min-height: 112px; padding: 10px 8px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--ivoire); border: 3px solid var(--encre); border-radius: 22px; box-shadow: 0 6px 0 var(--encre);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.defi-tuile__numero { font-size: 34px; font-weight: 700; line-height: 1; }
+.defi-tuile__titre { font-size: 15px; font-weight: 500; text-align: center; line-height: 1.1; text-wrap: balance; }
+.defi-tuile__robot { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; }
+.defi-tuile__cadenas .picto { width: 24px; height: 24px; }
+.defi-tuile.ferme { background: rgba(255, 251, 239, .5); color: rgba(36, 27, 75, .6); }
+.defi-tuile.reussi .defi-tuile__numero { color: #1E8F5E; }
+
+/* ---------- Le jeu ---------- */
+
+.bulle {
+  flex: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 72px; padding: 8px 12px 8px 8px; text-align: left;
+  background: var(--ivoire); border: 3px solid var(--encre); border-radius: 22px; box-shadow: 0 4px 0 var(--encre);
+}
+.bulle__qui { flex: none; width: 50px; height: 50px; }
+.bulle__texte { flex: 1; min-width: 0; font-family: var(--voix); font-size: 15px; font-weight: 500; line-height: 1.3; }
+.bulle__voix { flex: none; opacity: .5; }
+.bulle__voix .picto { width: 22px; height: 22px; }
+.bulle--neuve { animation: rebond .35s ease; }
+
+.sous-bulle { flex: none; min-height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.compteur { display: inline-flex; gap: 4px; align-items: center; min-height: 34px; }
+.compteur__une { width: 32px; height: 32px; }
+.compteur__piece { width: 34px; height: 34px; }
+.tour { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 3px 14px 3px 6px; border-radius: 999px;
+  background: var(--ivoire); border: 3px solid var(--encre); font-weight: 600; font-size: 17px; }
+.tour__robot { width: 26px; height: 26px; opacity: .35; }
+.tour--robot .tour__robot { opacity: 1; animation: trotte .7s ease-in-out infinite; }
+
+.zone-plateau { flex: 1; min-height: 0; display: grid; place-items: center; padding: 2px 4px 10px; }
+.plateau {
+  position: relative; box-sizing: content-box; width: 300px; height: 300px; touch-action: none;
+  border: 4px solid var(--encre); border-radius: 16px; box-shadow: 0 7px 0 var(--encre); background: var(--encre);
+}
+.cases {
+  position: absolute; inset: 0; display: grid; border-radius: 11px; overflow: hidden;
+  grid-template-columns: repeat(var(--l), 1fr); grid-template-rows: repeat(var(--h), 1fr);
+}
+.case { position: relative; }
+.case.claire { background: var(--claire); }
+.case.foncee { background: var(--foncee); }
+.case.dernier { box-shadow: inset 0 0 0 100px rgba(255, 201, 60, .38); }
+.case.danger {
+  background-image: repeating-linear-gradient(45deg, rgba(255, 107, 87, .55) 0 7px, rgba(255, 107, 87, .2) 7px 14px);
+}
+.case.echec { box-shadow: inset 0 0 0 100px rgba(255, 107, 87, .7); animation: alerte 1s ease-in-out infinite; }
+.case.choisie { box-shadow: inset 0 0 0 100px rgba(255, 201, 60, .75); }
+.case.menace { box-shadow: inset 0 0 0 6px var(--corail), inset 0 0 0 100px rgba(255, 107, 87, .45); animation: alerte .8s ease-in-out infinite; }
+.case.indice-de, .case.indice-a { box-shadow: inset 0 0 0 5px var(--corail), inset 0 0 0 100px rgba(255, 255, 255, .45); animation: alerte .8s ease-in-out infinite; }
+
+.traits { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.traits path { fill: none; stroke: var(--encre); stroke-width: .07; stroke-dasharray: .14 .13; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+
+.calque { position: absolute; inset: 0; pointer-events: none; }
+.marques { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.marque { position: absolute; width: calc(100% / var(--l)); height: calc(100% / var(--h)); display: grid; place-items: center; }
+.marque span {
+  width: 38%; height: 38%; border-radius: 50%; background: var(--corail); border: 3px solid var(--encre);
+  animation: bat 1s ease-in-out infinite; transition: width .12s ease, height .12s ease;
+}
+.marque--anneau span { width: 90%; height: 90%; background: transparent; border: 5px solid var(--corail); box-shadow: inset 0 0 0 2px var(--encre), 0 0 0 2px var(--encre); }
+.marque.survol span { width: 62%; height: 62%; }
+.marque--anneau.survol span { width: 100%; height: 100%; }
+.marque.appel span { animation: appel .5s ease 2; }
+.calque.revient { animation: revient .35s ease; }
+.piece, .etoile {
+  position: absolute; width: calc(100% / var(--l)); height: calc(100% / var(--h));
+  transition: left .3s cubic-bezier(.3, 1.25, .5, 1), top .3s cubic-bezier(.3, 1.25, .5, 1), transform .2s ease, opacity .25s ease;
+}
+.piece--b { filter: drop-shadow(0 3px 0 rgba(36, 27, 75, .28)); }
+.piece.bouge { z-index: 3; }
+.piece.glisse { transition: none; z-index: 5; transform: scale(1.3); filter: drop-shadow(0 10px 0 rgba(36, 27, 75, .22)); }
+.piece.croquee { transform: scale(0) rotate(50deg); opacity: 0; }
+.piece.saute { animation: saute .7s ease-in-out infinite; z-index: 2; }
+.piece.coucou { animation: coucou .55s ease; }
+.piece.secoue, .secoue { animation: secoue .4s ease; }
+.piece > svg { width: 96%; height: 96%; margin: 2%; }
+.etoile > svg { width: 66%; height: 66%; margin: 17%; }
+.etoile { animation: scintille 1.8s ease-in-out infinite; }
+.etoile.ramassee { animation: ramasse .32s ease forwards; }
+
+.outils { flex: none; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 12px; }
+.outil {
+  min-height: 62px; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--ivoire); border: 3px solid var(--encre); border-radius: 20px; box-shadow: 0 5px 0 var(--encre);
+  font-weight: 600; font-size: 17px; transition: transform .08s ease, box-shadow .08s ease;
+}
+.outil--indice { background: var(--or); }
+.outil.appelle { animation: appel .6s ease 3; }
+/* Le coach laisse choisir : rejouer le coup, ou le garder. */
+.coach-choix { flex: none; display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; animation: rebond .35s ease; }
+.outil--rejouer { background: #5FD08D; animation: bat 1.1s ease-in-out infinite; }
+.outil .picto { width: 30px; height: 30px; }
+
+/* ---------- La fête ---------- */
+
+.fete { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(36, 27, 75, .6); animation: apparait .25s ease; overflow: hidden; }
+.fete__carte {
+  position: relative; width: min(100%, 360px); padding: 22px 18px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  background: var(--ivoire); border: 4px solid var(--encre); border-radius: 30px; box-shadow: 0 8px 0 var(--encre); animation: rebond .45s ease;
+}
+.fete__qui { width: 96px; height: 96px; animation: saute .8s ease-in-out infinite; }
+.fete__titre { font-size: 36px; font-weight: 700; text-align: center; line-height: 1.05; text-wrap: balance; }
+.fete__plus { font-family: var(--voix); font-size: 16px; font-weight: 600; text-align: center; }
+.fete__notes { display: flex; gap: 8px; }
+.fete__note { width: 70px; height: 70px; }
+.fete__note.gagnee { animation: etoile-gagnee .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.fete__actions { display: flex; align-items: center; gap: 16px; margin-top: 6px; }
+.gros {
+  width: 92px; height: 92px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: #5FD08D; border: 4px solid var(--encre); box-shadow: 0 6px 0 var(--encre);
+  transition: transform .08s ease, box-shadow .08s ease; animation: bat 1.2s ease-in-out infinite;
+}
+.gros .picto { width: 48px; height: 48px; }
+.confettis { position: absolute; inset: 0; pointer-events: none; }
+.confetti { position: absolute; top: -24px; width: 12px; height: 18px; border-radius: 3px; animation: tombe 2.4s linear infinite; }
+.confetti--0 { background: var(--or); }
+.confetti--1 { background: var(--corail); }
+.confetti--2 { background: var(--pions); }
+.confetti--3 { background: var(--tour-fou); }
+.confetti--4 { background: var(--dame-roi); }
+
+/* ---------- L'espace parent ---------- */
+
+.voile { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(36, 27, 75, .7); }
+.parents {
+  width: min(100%, 440px); max-height: 100%; overflow-y: auto; padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 14px;
+  background: var(--ivoire); border: 4px solid var(--encre); border-radius: 26px;
+  -webkit-user-select: text; user-select: text; font-size: 17px;
+}
+.parents__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.parents__tete h2 { font-size: 24px; font-weight: 700; }
+.reglage { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reglage--pile, .reglage--champ { flex-direction: column; align-items: stretch; gap: 6px; }
+.reglage__nom { display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+.reglage__nom small { font-family: var(--voix); font-size: 13px; font-weight: 400; opacity: .8; }
+.champ { width: 100%; min-height: 48px; padding: 8px 14px; font: inherit; color: inherit; background: #fff; border: 3px solid var(--encre); border-radius: 14px; }
+.interrupteur { flex: none; width: 64px; height: 38px; padding: 0; border-radius: 999px; border: 3px solid var(--encre); background: #CFCBE2; position: relative; transition: background-color .15s ease; }
+.interrupteur__bille { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--ivoire); border: 3px solid var(--encre); transition: transform .15s ease; }
+.interrupteur[aria-checked="true"] { background: #5FD08D; }
+.interrupteur[aria-checked="true"] .interrupteur__bille { transform: translateX(26px); }
+.choix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.choix--4 { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.choix--4 .choix__un { font-size: 15px; padding: 4px 2px; }
+.choix__un { min-height: 48px; padding: 6px; background: #fff; border: 3px solid var(--encre); border-radius: 14px; font-weight: 600; }
+.choix__un[aria-checked="true"] { background: var(--or); box-shadow: 0 3px 0 var(--encre); }
+.danger-bouton { min-height: 50px; padding: 8px 12px; background: #fff; border: 3px solid var(--encre); border-radius: 14px; font-weight: 600; }
+.danger-bouton--sur { background: var(--corail); }
+.danger-bouton:disabled { opacity: .6; }
+.bilan { padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; background: #fff; border: 3px solid var(--encre); border-radius: 16px; }
+.bilan h3 { margin: 0 0 2px; font-size: 18px; font-weight: 700; }
+.bilan p { font-family: var(--voix); font-size: 13.5px; line-height: 1.35; }
+.parents__note { font-family: var(--voix); font-size: 13px; line-height: 1.35; opacity: .85; }
+
+/* ---------- Mouvements ---------- */
+
+@keyframes trotte { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+@keyframes bat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes appel { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.7); } }
+@keyframes alerte { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+@keyframes pousse { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes bond { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-45%) scale(1.25); } }
+@keyframes saute { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14%); } }
+@keyframes coucou { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.18) rotate(-8deg); } 65% { transform: scale(1.18) rotate(8deg); } }
+@keyframes secoue { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+@keyframes scintille { 0%, 100% { transform: scale(1) rotate(-6deg); } 50% { transform: scale(1.12) rotate(6deg); } }
+@keyframes ramasse { to { transform: scale(2.2) rotate(40deg); opacity: 0; } }
+@keyframes rebond { 0% { transform: scale(.94); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+@keyframes revient { from { opacity: .25; } to { opacity: 1; } }
+@keyframes apparait { from { opacity: 0; } to { opacity: 1; } }
+@keyframes etoile-gagnee { from { transform: scale(0) rotate(-90deg); } to { transform: scale(1) rotate(0); } }
+@keyframes tombe { to { transform: translateY(110vh) rotate(540deg); } }
+
+@media (max-height: 620px) {
+  .page { gap: 8px; }
+  .titre__mascotte { width: 64px; height: 64px; }
+  .titre__grand { font-size: 38px; }
+  .monde-rang { min-height: 56px; flex-basis: 56px; }
+  .affiche { min-height: 64px; padding: 10px 12px; }
+  .coach__texte { font-size: 13.5px; }
+  .monde-pieces { height: 64px; }
+  .monde-pieces .pc { width: 64px; height: 64px; }
+  .bulle { min-height: 60px; }
+  .bulle__qui { width: 40px; height: 40px; }
+  .outil { min-height: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .confettis { display: none; }
+}
