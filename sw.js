@@ -1,7 +1,7 @@
 /* Les échecs de Gatien — service worker : garde l'appli sur le téléphone pour qu'elle marche sans internet.
    Chaque fichier vient d'abord du téléphone (ouverture immédiate), puis se met à jour en coulisse : une
    nouvelle version publiée apparaît à l'ouverture suivante. Changer VERSION vide l'ancienne réserve. */
-const VERSION = 'echecs-gatien-v9';
+const VERSION = 'echecs-gatien-v10';
 const FICHIERS = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ const FICHIERS = [
   'sons.js',
   'coach.js',
   'histoires.js',
+  'clavier.js',
   'app.js',
   'manifest.webmanifest',
   'fonts/fredoka-latin-wght-normal.woff2',

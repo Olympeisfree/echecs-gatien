@@ -464,6 +464,26 @@ h1, h2, p { margin: 0; }
 @keyframes etoile-gagnee { from { transform: scale(0) rotate(-90deg); } to { transform: scale(1) rotate(0); } }
 @keyframes tombe { to { transform: translateY(110vh) rotate(540deg); } }
 
+/* Le clavier, sur ordinateur : le grand cadre doré que les flèches promènent, et le rappel des touches. */
+.cadre-clavier {
+  position: fixed; z-index: 60; pointer-events: none; box-sizing: border-box; border: 5px solid var(--or); border-radius: 22px;
+  box-shadow: 0 0 0 4px var(--encre), inset 0 0 0 3px var(--encre), 0 0 0 9px rgba(255, 255, 255, .6);
+  transition: left .1s ease, top .1s ease, width .1s ease, height .1s ease; animation: cadre 1s ease-in-out infinite;
+}
+.cadre-clavier[hidden] { display: none; }
+.cadre-clavier--case { border-radius: 12px; border-width: 6px; }
+.cadre-clavier.secoue { animation: secoue .3s ease; }
+@keyframes cadre { 0%, 100% { box-shadow: 0 0 0 4px var(--encre), inset 0 0 0 3px var(--encre), 0 0 0 9px rgba(255, 255, 255, .6); }
+  50% { box-shadow: 0 0 0 4px var(--encre), inset 0 0 0 3px var(--encre), 0 0 0 14px rgba(255, 255, 255, .25); } }
+.aide-clavier { display: none; align-items: center; justify-content: center; gap: 4px; opacity: .85; }
+.aide-clavier__touche {
+  min-width: 24px; height: 24px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 7px;
+  background: var(--ivoire); color: var(--encre); border: 2px solid var(--encre); box-shadow: 0 2px 0 var(--encre);
+  font: 700 13px/1 system-ui, sans-serif;
+}
+.aide-clavier__touche--barre { margin-left: 8px; padding: 0 12px; font-family: var(--jouet); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .aide-clavier { display: flex; } }
+
 @media (max-height: 620px) {
   .page { gap: 8px; }
   .titre__mascotte { width: 64px; height: 64px; }

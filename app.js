@@ -4,7 +4,7 @@
 (function (racine) {
   'use strict';
 
-  var Echecs = racine.Echecs, Niveaux = racine.Niveaux, Sons = racine.Sons, Dessins = racine.Dessins, Coach = racine.Coach, Histoires = racine.Histoires;
+  var Echecs = racine.Echecs, Niveaux = racine.Niveaux, Sons = racine.Sons, Dessins = racine.Dessins, Coach = racine.Coach, Histoires = racine.Histoires, Clavier = racine.Clavier;
   var doc = racine.document, scene = doc.getElementById('scene');
 
   /* ---------- La sauvegarde (sur ce téléphone seulement) ---------- */
@@ -146,7 +146,102 @@
     else if (vue.ecran === 'cinema') { ecranCinema(); }
     else if (vue.ecran === 'jeu') { ecranJeu(); }
     else { ecranAccueil(); }
+    revoirClavier();
   }
+
+  /* ---------- Le clavier (ordinateur) : les flèches bougent un grand cadre doré, la barre d'espace appuie ---------- */
+
+  var clavier = { visible: false, cible: null, cadre: null, minuterie: 0, explique: false };
+
+  /** Là où le clavier agit : la fête quand elle est à l'écran, sinon la page. (L'espace parent se manie à la
+      souris : le clavier le laisse tranquille.) */
+  function zoneClavier() { return doc.querySelector('.fete') || scene; }
+  function ciblesClavier() {
+    var liste = zoneClavier().querySelectorAll('button:not([disabled]):not(.parent-bouton), .plateau .case');
+    return Array.prototype.filter.call(liste, function (e) { var c = e.getBoundingClientRect(); return c.width > 0 && c.height > 0; });
+  }
+  /** Où poser le cadre en arrivant sur un écran : là où l'enfant a le plus de chances de vouloir appuyer. */
+  function departClavier(liste) {
+    var zone = zoneClavier(), choix = null, ouverts;
+    if (zone !== scene) { choix = zone.querySelector('.gros'); }
+    else if (vue.ecran === 'jeu') { choix = zone.querySelector('.coach-choix button') || (partie && partie.caseClavier ? partie.caseClavier() : null); }
+    else if (vue.ecran === 'monde') { choix = zone.querySelector('.defi-tuile:not(.ferme):not(.reussi)') || zone.querySelector('.defi-tuile'); }
+    else if (vue.ecran === 'histoire') { choix = zone.querySelector('.gros--suivant'); }
+    else if (vue.ecran === 'accueil') {
+      ouverts = zone.querySelectorAll('.monde-carte:not(.ferme)');
+      choix = zone.querySelector('.affiche--neuve') || ouverts[ouverts.length - 1];
+    }
+    return (choix && liste.indexOf(choix) >= 0) ? choix : (liste[0] || null);
+  }
+  function rectangle(e) { var c = e.getBoundingClientRect(); return { x: c.left, y: c.top, w: c.width, h: c.height }; }
+  function poserCadre() {
+    var cadre = clavier.cadre, e = clavier.cible;
+    if (!cadre) { return; }
+    if (!clavier.visible || !e) { cadre.hidden = true; return; }
+    var r = rectangle(e), surCase = e.classList.contains('case'), marge = surCase ? 0 : 6;
+    cadre.hidden = false;
+    cadre.classList.toggle('cadre-clavier--case', surCase);
+    cadre.style.left = (r.x - marge) + 'px'; cadre.style.top = (r.y - marge) + 'px';
+    cadre.style.width = (r.w + 2 * marge) + 'px'; cadre.style.height = (r.h + 2 * marge) + 'px';
+  }
+  /** Le cadre suit l'écran : si ce qu'il entourait a disparu (autre écran, fête), il se repose au bon endroit. */
+  function revoirClavier() {
+    if (!clavier.visible) { return; }
+    if (doc.querySelector('.voile')) { cacherClavier(); return; }
+    var liste = ciblesClavier();
+    if (liste.indexOf(clavier.cible) < 0) { clavier.cible = departClavier(liste); }
+    poserCadre();
+  }
+  /** Le coach laisse choisir entre deux boutons : le cadre y va tout seul. */
+  function viserClavier(element) { if (clavier.visible && element) { clavier.cible = element; poserCadre(); } }
+  function montrerClavier() {
+    if (!clavier.cadre) { clavier.cadre = h('div', { 'class': 'cadre-clavier', hidden: true, 'aria-hidden': 'true' }); doc.body.appendChild(clavier.cadre); }
+    clavier.visible = true;
+    if (doc.activeElement && doc.activeElement !== doc.body && doc.activeElement.blur) { doc.activeElement.blur(); }
+    racine.clearInterval(clavier.minuterie);
+    clavier.minuterie = racine.setInterval(revoirClavier, 250);
+    revoirClavier();
+    /* Une fois par séance, Galop explique les touches (sans couper une phrase en cours). */
+    if (!clavier.explique && !Sons.parleEncore()) {
+      clavier.explique = true;
+      Sons.dire('Avec les flèches, tu bouges le cadre doré. Avec la grande barre, tu choisis !');
+    }
+  }
+  function cacherClavier() {
+    clavier.visible = false;
+    racine.clearInterval(clavier.minuterie);
+    poserCadre();
+  }
+  function appuyerClavier() {
+    var e = clavier.cible;
+    if (!e) { return; }
+    if (e.classList.contains('case')) {
+      if (partie && partie.toucher) { partie.toucher(Array.prototype.indexOf.call(e.parentNode.children, e)); }
+    } else { e.click(); }
+    racine.setTimeout(revoirClavier, 0);
+  }
+  function toucheClavier(ev) {
+    var sens = Clavier.sens(ev.key), choisit = Clavier.choisit(ev.key), ou = ev.target;
+    if ((!sens && !choisit) || ev.ctrlKey || ev.altKey || ev.metaKey) { return; }
+    if ((ou && /^(INPUT|SELECT|TEXTAREA)$/.test(ou.tagName)) || doc.querySelector('.voile')) { return; }
+    ev.preventDefault(); ev.stopPropagation();
+    if (ev.type !== 'keydown') { return; }               // (au relâchement, on empêche seulement le bouton de s'activer seul)
+    if (!clavier.visible) { montrerClavier(); return; }  // la première touche montre le cadre, sans rien bouger
+    var liste = ciblesClavier();
+    if (liste.indexOf(clavier.cible) < 0) { clavier.cible = departClavier(liste); poserCadre(); return; }
+    if (sens) {
+      var rang = Clavier.voisin(rectangle(clavier.cible), liste.map(rectangle), sens);
+      if (rang < 0) { secouer(clavier.cadre); return; }
+      clavier.cible = liste[rang];
+      if (clavier.cible.scrollIntoView) { clavier.cible.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      poserCadre();
+    } else if (!ev.repeat) { appuyerClavier(); }
+  }
+  doc.addEventListener('keydown', toucheClavier, true);
+  doc.addEventListener('keyup', toucheClavier, true);
+  /* Dès qu'on reprend la souris ou le doigt, le cadre s'efface ; une flèche le fait revenir. */
+  doc.addEventListener('pointerdown', function () { if (clavier.visible) { cacherClavier(); } }, true);
+  racine.addEventListener('resize', poserCadre);
 
   function ecranAccueil() {
     var r = donnees.reglages, total = Niveaux.total(donnees.etoiles);
@@ -218,7 +313,11 @@
       /* Le premier doigt posé hors d'un bouton : le coach dit bonjour (une voix ne part qu'après un geste). */
       if (!seance.salue && !(ev.target.closest && ev.target.closest('button'))) { saluer(); }
     } }, [
-      h('header', { 'class': 'barre' }, [parent, h('span', { 'class': 'barre__milieu' }), boutonSon()]),
+      h('header', { 'class': 'barre' }, [parent, h('span', { 'class': 'barre__milieu' }, [
+        h('span', { 'class': 'aide-clavier', role: 'img', 'aria-label': 'Au clavier : les flèches pour bouger, la barre d’espace pour choisir' },
+          ['←', '↑', '↓', '→'].map(function (f) { return h('span', { 'class': 'aide-clavier__touche', texte: f }); })
+            .concat([h('span', { 'class': 'aide-clavier__touche aide-clavier__touche--barre', texte: 'espace' })]))
+      ]), boutonSon()]),
       h('div', { 'class': 'titre' }, [
         h('span', { 'class': 'titre__mascotte', dessin: Dessins.piece('C', 'b') }),
         h('h1', { 'class': 'titre__mots' }, [
@@ -500,14 +599,14 @@
       return Math.floor((y - cadre.top) / cadre.height * ht) * l + Math.floor((x - cadre.left) / cadre.width * l);
     }
 
-    plateau.addEventListener('pointerdown', function (ev) {
-      if (bloque || fini || glisser) { return; }
-      var index = caseSous(ev.clientX, ev.clientY);
-      if (index < 0) { return; }
-      ev.preventDefault();
+    /** Un appui sur une case, au doigt, à la souris ou au clavier : joue le coup si la case est une des cibles
+        de la pièce choisie, sinon choisit la pièce qui s'y trouve. Rend { dejaChoisie } quand une pièce vient
+        d'être prise en main (le doigt peut alors la faire glisser), sinon null. */
+    function toucherCase(index) {
+      if (bloque || fini || glisser) { return null; }
       effacerIndice(); bouge();
       var vers = selection === null ? null : cibles.filter(function (m) { return m.a === index; })[0];
-      if (vers) { jouerCoup(vers, false); return; }
+      if (vers) { jouerCoup(vers, false); return null; }
       var p = sit.etat.cases[index];
       if (p && p.c === 'b') {
         var coups = coupsEnfant().filter(function (m) { return m.de === index; });
@@ -515,25 +614,36 @@
           Sons.jouer('doux'); lacherChoix();
           var e = pieceEl(index); if (e) { secouer(e); }
           montrerCeuxQuiBougent();
-          return;
+          return null;
         }
         var dejaChoisie = selection === index;
         Sons.jouer('touche');
         choisir(index, coups);
         if (r.coach && !vus[p.t]) { vus[p.t] = true; parler(Coach.PRESENTE[p.t], { leger: true }); }
-        glisser = { index: index, x: ev.clientX, y: ev.clientY, actif: false, id: ev.pointerId, element: pieceEl(index),
-          dejaChoisie: dejaChoisie, leve: ev.pointerType === 'mouse' ? 0 : 0.55 };
-        try { plateau.setPointerCapture(ev.pointerId); } catch (e2) { /* sans capture, le tap marche quand même */ }
-        return;
+        return { dejaChoisie: dejaChoisie };
       }
       if (selection !== null) { Sons.jouer('doux'); clignoterCibles(); } else { montrerCeuxQuiBougent(); }
+      return null;
+    }
+
+    plateau.addEventListener('pointerdown', function (ev) {
+      if (bloque || fini || glisser) { return; }
+      var index = caseSous(ev.clientX, ev.clientY);
+      if (index < 0) { return; }
+      ev.preventDefault();
+      var prise = toucherCase(index);
+      if (!prise) { return; }
+      glisser = { index: index, x: ev.clientX, y: ev.clientY, actif: false, id: ev.pointerId, element: pieceEl(index),
+        dejaChoisie: prise.dejaChoisie, souris: ev.pointerType === 'mouse', leve: ev.pointerType === 'mouse' ? 0 : 0.55 };
+      try { plateau.setPointerCapture(ev.pointerId); } catch (e2) { /* sans capture, le tap marche quand même */ }
     });
 
     plateau.addEventListener('pointermove', function (ev) {
       if (!glisser || ev.pointerId !== glisser.id) { return; }
       var cadre = plateau.getBoundingClientRect(), cote = cadre.width / l;
       if (!glisser.actif) {
-        if (Math.abs(ev.clientX - glisser.x) + Math.abs(ev.clientY - glisser.y) < 12) { return; }
+        /* À la souris, une main d'enfant bouge en cliquant : la pièce ne part qu'après un tiers de case. */
+        if (Math.abs(ev.clientX - glisser.x) + Math.abs(ev.clientY - glisser.y) < (glisser.souris ? Math.max(12, cote / 3) : 12)) { return; }
         glisser.actif = true; glisser.element.classList.add('glisse');
       }
       glisser.element.style.left = (ev.clientX - cadre.left - cote / 2) + 'px';
@@ -694,6 +804,7 @@
         }, 'Je continue')
       ]);
       page.insertBefore(choixCoach, page.querySelector('.outils'));
+      viserClavier(choixCoach.firstChild);
     }
 
     function tourDuRobot(delai) {
@@ -865,6 +976,15 @@
         if (!fini) { compterTemps(); garder(); }
         if (observateur) { observateur.disconnect(); }
         racine.removeEventListener('resize', ajuster);
+      },
+      /* Le clavier : appuyer sur une case (un second appui sur la pièce choisie la repose), et la case où
+         poser le cadre en arrivant : la pièce choisie, sinon la première qui peut bouger. */
+      toucher: function (index) { var prise = toucherCase(index); if (prise && prise.dejaChoisie) { lacherChoix(); } },
+      caseClavier: function () {
+        var index = selection, coups;
+        if (index === null) { coups = coupsEnfant(); index = coups.length ? coups[0].de : -1; }
+        if (index < 0) { sit.etat.cases.forEach(function (p, k) { if (p && p.c === 'b') { index = k; } }); }
+        return cases[index < 0 ? Math.floor(l * ht / 2) : index];
       },
       /* Pour les essais : où en est le défi, sans toucher à l'écran. */
       etat: function () {
@@ -1140,5 +1260,6 @@
     }
   } catch (e) { /* page hébergée : pas de service worker */ }
 
-  racine.EchecsGatien = { vue: function () { return vue; }, partie: function () { return partie ? partie.etat() : null; }, aller: aller, voir: voir };
+  racine.EchecsGatien = { vue: function () { return vue; }, partie: function () { return partie ? partie.etat() : null; }, aller: aller, voir: voir,
+    clavier: function () { return { visible: clavier.visible, cible: clavier.cible }; } };
 })(typeof self !== 'undefined' ? self : this);
